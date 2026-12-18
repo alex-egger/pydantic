@@ -1370,3 +1370,31 @@ def test_multi_url_build_hosts_with_none_values() -> None:
     )
     assert str(url) == 'mongodb://user:pass@host-1.com:27017,host-2.com:27017/db?replicaSet=xxx&authSource=admin'
     assert url.hosts() == hosts
+
+
+@pytest.mark.parametrize(
+    'dsn_type,less,more',
+    [
+        (PostgresDsn, 'postgres://a@example.com/db', 'postgres://b@example.com/db'),
+        (MongoDsn, 'mongodb://a@example.com/db', 'mongodb://b@example.com/db'),
+        (NatsDsn, 'nats://a@example.com', 'nats://b@example.com'),
+    ],
+)
+def test_multi_host_urls_are_orderable(dsn_type, less, more):
+    """Multi-host URLs support ordering like the single-host URL types."""
+    a = dsn_type(less)
+    b = dsn_type(more)
+
+    assert a < b
+    assert a <= b
+    assert b > a
+    assert b >= a
+    assert sorted([b, a]) == [a, b]
+
+
+def test_multi_host_urls_are_not_orderable_across_types():
+    a = PostgresDsn('postgres://a@example.com/db')
+    b = MongoDsn('mongodb://a@example.com/db')
+
+    with pytest.raises(TypeError):
+        _ = a < b
